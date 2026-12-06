@@ -2,7 +2,6 @@
 	$username = filter_input(INPUT_POST, 'username');
 	$password = md5(filter_input(INPUT_POST, 'password'));
 	session_start();
-	$_SESSION['username'] = $username;
 	if($_SERVER["REQUEST_METHOD"] == "POST"){
 		if(!empty($username) && !empty($password)){
 			$host = "localhost";
@@ -15,10 +14,14 @@
 			if ($conn->connect_error) {
 				die("Connection failed: " . $conn->connect_error);
 			}
-			$sql = "SELECT * FROM adminregistration WHERE username = '$username' AND password = '$password'";
-			$result = $conn->query($sql);
+			$stmt = $conn->prepare("SELECT * FROM adminregistration WHERE username = ? AND password = ?");
+			$stmt->bind_param("ss", $username, $password);
+			$stmt->execute();
+			$result = $stmt->get_result();
 
 			if ($result->num_rows > 0) {
+				session_regenerate_id(true);
+				$_SESSION['username'] = $username;
 				header('Location: addBook.php');
 			} 
 			else 
